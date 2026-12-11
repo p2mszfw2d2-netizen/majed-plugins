@@ -29,7 +29,7 @@ const LOC=WT.map((ws,vi)=>ws.map(([w,k])=>{ const A=rA(SEG[k]),B=rB(SEG[k]),L=Ma
 const restPalm=Math.hypot(REST[9].x-REST[0].x,REST[9].y-REST[0].y);
 
 const cv=document.createElement('canvas'); const gl=cv.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:true});
-export const LAYERS=['bones','muscle','tendon','vessel'];
+export const LAYERS=['bones','muscle','tendon','vessel','nerve'];
 const TEX={}; let prog,U={},posB;
 const VS='attribute vec2 p;attribute vec2 uv;uniform vec2 R;varying vec2 v;varying vec2 sp;void main(){v=uv;sp=p;gl_Position=vec4(p.x/R.x*2.-1.,1.-p.y/R.y*2.,0.,1.);}';
 const FS=`precision highp float;varying vec2 v;varying vec2 sp;uniform sampler2D A,B;uniform float kA,kB,wipe,scan,alpha;uniform vec2 px;

@@ -3,8 +3,8 @@ import {FilesetResolver, GestureRecognizer} from './mp/vision_bundle.mjs';
 import {begin, draw, loaded, LAYERS} from './hand-warp.js';
 const $=s=>document.querySelector(s), BASE=new URL('./mp/',import.meta.url).href;
 const v=$('#v'), c=$('#c'), ctx=c.getContext('2d'), clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), XL=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
-const NAMES={bones:'العظام',muscle:'العضلات',tendon:'الأوتار',vessel:'الأوعية'};
-const NOTE={bones:'أشعة حقيقية ليد ثانية، مو إيدك',muscle:'رسم توضيحي',tendon:'رسم توضيحي',vessel:'رسم توضيحي'};
+const NAMES={bones:'العظام',muscle:'العضلات',tendon:'الأوتار',vessel:'الأوعية',nerve:'الأعصاب'};
+const NOTE={bones:'أشعة حقيقية ليد ثانية، مو إيدك',muscle:'رسم توضيحي',tendon:'رسم توضيحي',vessel:'رسم توضيحي',nerve:'رسم توضيحي مبسّط'};
 let layer='bones', from='bones', wipeT=-1e9, circle=true, labels=true, want=true, a=0, W,H,dpr, gest, stream, lastVT=-1, sim=false;
 let hid=0; const hands=new Map(); const cap=document.createElement('canvas'), capx=cap.getContext('2d'); v.style.opacity=0;
 function size(){ dpr=Math.min(2,devicePixelRatio||1); W=innerWidth; H=innerHeight; c.width=W*dpr; c.height=H*dpr; } addEventListener('resize',size); size();
@@ -22,10 +22,10 @@ function setLabels(x){ labels=x; lBtn.textContent=x?'إخفاء الأسماء':
 function ui(){ bar.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===layer)); } ui();
 let cleanT; function poke(){ document.body.classList.remove('clean'); clearTimeout(cleanT); cleanT=setTimeout(()=>document.body.classList.add('clean'),4000); }
 addEventListener('mousemove',poke); addEventListener('touchstart',poke);
-addEventListener('keydown',e=>{ const i='1234'.indexOf(e.key); if(i>=0) setLayer(LAYERS[i]); const k=e.key.toLowerCase(); if(k==='c') setCircle(!circle); if(k==='l') setLabels(!labels); if(k==='f') document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(); if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' ') setLayer(LAYERS[(LAYERS.indexOf(layer)+1)%4]); if(e.key==='ArrowLeft'||e.key==='PageUp') setLayer(LAYERS[(LAYERS.indexOf(layer)+3)%4]); });
+addEventListener('keydown',e=>{ const i='12345'.indexOf(e.key); if(i>=0) setLayer(LAYERS[i]); const k=e.key.toLowerCase(); if(k==='c') setCircle(!circle); if(k==='l') setLabels(!labels); if(k==='f') document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(); if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' ') setLayer(LAYERS[(LAYERS.indexOf(layer)+1)%4]); if(e.key==='ArrowLeft'||e.key==='PageUp') setLayer(LAYERS[(LAYERS.indexOf(layer)+3)%4]); });
 
 /* ---------- الصوت ---------- */
-const WORDS=[['bones',/عظام|عظم|هيكل|اشعه/],['muscle',/عضل|لحم/],['tendon',/اوتار|وتر|اربطه/],['vessel',/اوعيه|شراي|شريان|عروق|اورده|دم\b|الدم/]];
+const WORDS=[['bones',/عظام|عظم|هيكل|اشعه/],['muscle',/عضل|لحم/],['tendon',/اوتار|وتر|اربطه/],['nerve',/عصب|اعصاب|عصبي/],['vessel',/اوعيه|شراي|شريان|عروق|اورده|دم\b|الدم/]];
 function hear(t){ t=t.replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/[ًٌٍَُِّْ]/g,''); let best=-1,n=null; for(const [k,re] of WORDS){ const m=[...t.matchAll(new RegExp(re.source,'g'))].pop(); if(m&&m.index>best){best=m.index;n=k;} } if(n){ setLayer(n); return; }
   if(/بدون دايره|بدون دائره|شيل الدايره|شيل الدائره/.test(t)) setCircle(false); else if(/الدايره|الدائره/.test(t)) setCircle(true); }
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition; let rec, heard=0;
@@ -62,7 +62,8 @@ function label(p,t,dx,dy,fs){ const ex=p.x+dx, ey=p.y+dy; ctx.save(); ctx.stroke
 const LAB={bones:P=>[[XL(P[10],P[11],.5),'السلاميات',-1.15,-.1],[XL(P[0],P[13],.62),'عظام المشط',-.95,0],[XL(P[0],P[9],.12),'عظام الرسغ',-.95,.2],[P[6],'المفصل',.8,-.3]],
  muscle:P=>[[XL(XL(P[1],P[2],.4),P[5],.2),'عضلات الإبهام',.75,.25],[XL(P[0],P[17],.5),'عضلات الخنصر',-.8,.1],[XL(XL(P[9],P[13],.5),P[0],.35),'العضلات بين العظام',-1.2,-.25]],
  tendon:P=>[[XL(P[9],P[10],.4),'الأوتار القابضة',-1.2,-.25],[P[6],'بكرة تثبّت الوتر',.75,-.3],[XL(P[0],P[9],.14),'النفق الرسغي',-1,.2]],
- vessel:P=>[[XL(P[0],P[9],.42),'القوس الشرياني',-1.15,-.05],[XL(P[5],P[6],.5),'شريان الإصبع',.8,-.3],[XL(P[0],P[17],.55),'الأوردة',-.85,.25]]};
+ vessel:P=>[[XL(P[0],P[9],.42),'القوس الشرياني',-1.15,-.05],[XL(P[5],P[6],.5),'شريان الإصبع',.8,-.3],[XL(P[0],P[17],.55),'الأوردة',-.85,.25]],
+ nerve:P=>[[XL(P[0],P[9],.4),'العصب المتوسط',-1.15,.05],[XL(P[0],P[17],.5),'العصب الزندي',-.9,.3],[XL(P[5],P[6],.5),'أعصاب الإصبع',.8,-.3]]};
 function drawLabels(P){ const s=Math.hypot(P[0].x-P[9].x,P[0].y-P[9].y)||1, sd=P[5].x>=P[17].x?1:-1, fs=clamp(Math.round(s*.13),15,30); LAB[layer](P).forEach(([p,t,x,y])=>label(p,t,sd*x*s*1.1,y*s,fs)); }
 function frame(now){
   ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H); if(cap.width>300){ const s=Math.max(W/cap.width,H/cap.height), dw=cap.width*s, dh=cap.height*s; ctx.save(); ctx.translate(W,0); ctx.scale(-1,1); ctx.drawImage(cap,(W-dw)/2,(H-dh)/2,dw,dh); ctx.restore(); } const cx=W/2, cy=H*.47, R=Math.min(W,H)*.41;
